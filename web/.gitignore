@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.env*
+!.env.example
+.vercel/
+*.log
+certificates/*
+!certificates/.gitkeep
+*.pem
+*.key
+*.crt
+# The parent PlatformIO project ignores every directory named lib.
+!lib/
+!lib/**
