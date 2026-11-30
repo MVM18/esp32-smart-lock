@@ -131,6 +131,7 @@ Publishing successfully proves AWS accepted the command, not that the servo move
 | Cannot read AWS_IOT_CERT_PATH / KEY_PATH | Verify filenames and paths from the `web` directory |
 | Certificate/private key could not be loaded | Use the matching PEM certificate and unencrypted private key; a public key is insufficient |
 | AWS IoT rejected certificate or policy | Check Active status, attached policy, region, account ID, and exact command topic ARN |
+| HTTP 404 only on Vercel | Compare `/api/diagnostics` with `npm.cmd run diagnose`. A trailing newline in the Production topic previously produced `commands%0A`; remove it and redeploy. The updated publisher trims surrounding whitespace and rejects embedded control characters. |
 | Could not reach AWS IoT securely | Check internet/endpoint/clock/certificate validity; try `AWS_IOT_HTTPS_PORT=443` and restart if 8443 is blocked |
 | MQTT test client receives command but servo does not move | Check the ESP32's own MQTT connection and receive/subscribe permissions, then hardware wiring |
 | No device confirmation | Expected: this publish-only connection does not receive device reports |

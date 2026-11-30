@@ -1,49 +1,677 @@
 {
   "version": 1,
-  "author": "User",
+  "author": "Medalla",
   "editor": "wokwi",
   "parts": [
-    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 4.84, "attrs": {} },
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
     {
       "type": "wokwi-servo",
       "id": "servo1",
-      "top": -117.2,
-      "left": -19.2,
-      "attrs": { "hornColor": "blue" }
+      "top": 485,
+      "left": -290,
+      "attrs": {
+        "hornColor": "blue"
+      }
     },
     {
       "type": "wokwi-pushbutton",
       "id": "btn1",
-      "top": 35,
-      "left": 163.2,
-      "attrs": { "color": "green" }
-    },
-    {
-      "type": "wokwi-resistor",
-      "id": "r1",
-      "top": -33.6,
-      "left": 153.05,
-      "attrs": { "value": "1000" }
+      "top": 165,
+      "left": 340,
+      "attrs": {
+        "color": "green",
+        "label": "Manual gate"
+      }
     },
     {
       "type": "wokwi-led",
       "id": "led1",
-      "top": -109.2,
-      "left": 234.2,
-      "attrs": { "color": "red" }
+      "top": 340,
+      "left": 430,
+      "attrs": {
+        "color": "red"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 410,
+      "left": 395,
+      "rotate": 0,
+      "attrs": {
+        "value": "1000"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "light1",
+      "top": 75,
+      "left": -240,
+      "attrs": {
+        "color": "yellow"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "lightR",
+      "top": 145,
+      "left": -275,
+      "rotate": 0,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "entrance",
+      "top": -140,
+      "left": 430,
+      "attrs": {
+        "distance": "100"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "entryTop",
+      "top": 20,
+      "left": 475,
+      "attrs": {
+        "value": "2200"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "entryBottom",
+      "top": 65,
+      "left": 600,
+      "rotate": 90,
+      "attrs": {
+        "value": "3300"
+      }
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "proximity",
+      "top": 100,
+      "left": -550,
+      "attrs": {
+        "distance": "100"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "warningTop",
+      "top": 250,
+      "left": -480,
+      "attrs": {
+        "value": "2200"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "warningBottom",
+      "top": 270,
+      "left": -345,
+      "rotate": 90,
+      "attrs": {
+        "value": "3300"
+      }
+    },
+    {
+      "type": "wokwi-photoresistor-sensor",
+      "id": "ldr1",
+      "top": -220,
+      "left": -270,
+      "attrs": {
+        "lux": "500"
+      }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot1",
+      "top": -220,
+      "left": -480,
+      "attrs": {
+        "value": "512"
+      }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "buzzer1",
+      "top": 280,
+      "left": -240,
+      "attrs": {
+        "volume": "0.1",
+        "mode": "smooth"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "labelEntry",
+      "top": -205,
+      "left": 430,
+      "attrs": {
+        "text": "ENTRANCE SENSOR\n18 TRIG / 23 ECHO (divider)"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "labelWarning",
+      "top": 35,
+      "left": -550,
+      "attrs": {
+        "text": "PROXIMITY WARNING\n26 TRIG / 33 ECHO (divider)"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "labelGate",
+      "top": 425,
+      "left": -290,
+      "attrs": {
+        "text": "GATE: GPIO13\nAUTO opens within 20cm; manual close"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "labelLed",
+      "top": 285,
+      "left": 420,
+      "attrs": {
+        "text": "STATUS LED\nGPIO2 / 1k"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "labelLight",
+      "top": 15,
+      "left": -280,
+      "attrs": {
+        "text": "LIGHTING LED\nGPIO25 / 330 ohm"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "labelLdr",
+      "top": -285,
+      "left": -270,
+      "attrs": {
+        "text": "LIGHT SENSOR AO -> GPIO35\n3.3V module (dark = HIGH)"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "labelPot",
+      "top": -285,
+      "left": -480,
+      "attrs": {
+        "text": "POT -> GPIO34\n0 / 25 / 50 / 75 / 100%"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "labelBuzzer",
+      "top": 230,
+      "left": -260,
+      "attrs": {
+        "text": "PASSIVE PIEZO -> GPIO27\n40cm warning / 2.5kHz tone"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "note",
+      "top": 750,
+      "left": -530,
+      "attrs": {
+        "text": "WIRING: red = 5V; pink = 3.3V; black = GND; orange = trigger; blue = echo; green = analog/PWM.\nSignals run beside the ESP32; power and ground take outer routes. Same-color shared trunks are intentional.\nWOKWI: SIMULATION_MODE=true. Physical hardware needs an external servo supply and active-buzzer driver."
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "lightButton",
+      "top": 260,
+      "left": 325,
+      "attrs": {
+        "color": "yellow",
+        "label": "Lights On/Off"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "labelLightButton",
+      "top": 210,
+      "left": 320,
+      "attrs": {
+        "text": "LIGHT BUTTON: GPIO21\nManual ON/OFF (Auto via website)"
+      }
     }
   ],
   "connections": [
-    [ "esp:TX", "$serialMonitor:RX", "", [] ],
-    [ "esp:RX", "$serialMonitor:TX", "", [] ],
-    [ "servo1:V+", "esp:5V", "red", [ "h-38.4", "v240" ] ],
-    [ "servo1:PWM", "esp:13", "orange", [ "h-19.2", "v192.2" ] ],
-    [ "esp:19", "btn1:2.l", "cyan", [ "h48", "v-48" ] ],
-    [ "r1:2", "led1:C", "purple", [ "h28.8", "v-9.6" ] ],
-    [ "esp:2", "led1:A", "purple", [ "h153.6", "v-163.2" ] ],
-    [ "r1:1", "esp:GND.2", "purple", [ "v-0.85", "h-47.45" ] ],
-    [ "servo1:GND", "esp:GND.1", "#8f4814", [ "h-48", "v211.2" ] ],
-    [ "btn1:1.l", "esp:GND.2", "cyan", [ "h-19.2", "v-28.8" ] ]
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "servo1:V+",
+      "esp:5V",
+      "red",
+      [
+        "h-56",
+        "v120",
+        "*",
+        "v400",
+        "h-72"
+      ]
+    ],
+    [
+      "servo1:GND",
+      "esp:GND.1",
+      "black",
+      [
+        "h-80",
+        "v144",
+        "*",
+        "v420",
+        "h-96"
+      ]
+    ],
+    [
+      "servo1:PWM",
+      "esp:13",
+      "orange",
+      [
+        "h-32",
+        "v-44",
+        "*",
+        "h-48"
+      ]
+    ],
+    [
+      "esp:19",
+      "btn1:2.l",
+      "cyan",
+      [
+        "h72",
+        "*",
+        "h-24"
+      ]
+    ],
+    [
+      "btn1:1.l",
+      "esp:GND.2",
+      "black",
+      [
+        "h100",
+        "v-24",
+        "*",
+        "h700"
+      ]
+    ],
+    [
+      "esp:2",
+      "led1:A",
+      "purple",
+      [
+        "h96",
+        "v96",
+        "*",
+        "v-24"
+      ]
+    ],
+    [
+      "led1:C",
+      "r1:1",
+      "purple",
+      [
+        "v24",
+        "*",
+        "h-12"
+      ]
+    ],
+    [
+      "r1:2",
+      "esp:GND.2",
+      "black",
+      [
+        "h120",
+        "v72",
+        "*",
+        "v-48",
+        "h700"
+      ]
+    ],
+    [
+      "esp:25",
+      "lightR:1",
+      "green",
+      [
+        "h-72",
+        "v-20",
+        "*",
+        "h-24"
+      ]
+    ],
+    [
+      "lightR:2",
+      "light1:A",
+      "green",
+      [
+        "h16",
+        "*",
+        "v36"
+      ]
+    ],
+    [
+      "light1:C",
+      "esp:GND.2",
+      "black",
+      [
+        "v28",
+        "h-360",
+        "v460",
+        "*",
+        "v600",
+        "h700"
+      ]
+    ],
+    [
+      "entrance:VCC",
+      "esp:5V",
+      "red",
+      [
+        "v24",
+        "h260",
+        "v620",
+        "*",
+        "v400",
+        "h-72"
+      ]
+    ],
+    [
+      "entrance:GND",
+      "esp:GND.1",
+      "black",
+      [
+        "v36",
+        "h284",
+        "v632",
+        "*",
+        "v420",
+        "h-96"
+      ]
+    ],
+    [
+      "entrance:TRIG",
+      "esp:18",
+      "orange",
+      [
+        "v60",
+        "h-130",
+        "*",
+        "h168"
+      ]
+    ],
+    [
+      "entrance:ECHO",
+      "entryTop:1",
+      "blue",
+      [
+        "v36",
+        "h24",
+        "*",
+        "h-16"
+      ]
+    ],
+    [
+      "entryTop:2",
+      "esp:23",
+      "blue",
+      [
+        "h40",
+        "v-32",
+        "*",
+        "v-72",
+        "h120"
+      ]
+    ],
+    [
+      "entryTop:2",
+      "entryBottom:1",
+      "blue",
+      [
+        "h72",
+        "*",
+        "v-12"
+      ]
+    ],
+    [
+      "entryBottom:2",
+      "esp:GND.1",
+      "black",
+      [
+        "v48",
+        "h120",
+        "v520",
+        "*",
+        "v420",
+        "h-96"
+      ]
+    ],
+    [
+      "proximity:VCC",
+      "esp:5V",
+      "red",
+      [
+        "v24",
+        "h-120",
+        "v360",
+        "*",
+        "v400",
+        "h-72"
+      ]
+    ],
+    [
+      "proximity:GND",
+      "esp:GND.2",
+      "black",
+      [
+        "v36",
+        "h-144",
+        "v372",
+        "*",
+        "v600",
+        "h700"
+      ]
+    ],
+    [
+      "proximity:TRIG",
+      "esp:26",
+      "orange",
+      [
+        "v60",
+        "*",
+        "h-120"
+      ]
+    ],
+    [
+      "proximity:ECHO",
+      "warningTop:1",
+      "blue",
+      [
+        "v36",
+        "h24",
+        "*",
+        "h-16"
+      ]
+    ],
+    [
+      "warningTop:2",
+      "esp:33",
+      "blue",
+      [
+        "h24",
+        "v-32",
+        "*",
+        "h-96"
+      ]
+    ],
+    [
+      "warningTop:2",
+      "warningBottom:1",
+      "blue",
+      [
+        "h60",
+        "*",
+        "v-12"
+      ]
+    ],
+    [
+      "warningBottom:2",
+      "esp:GND.2",
+      "black",
+      [
+        "v36",
+        "h-300",
+        "v250",
+        "*",
+        "v600",
+        "h700"
+      ]
+    ],
+    [
+      "ldr1:VCC",
+      "esp:3V3",
+      "#e75480",
+      [
+        "h-24",
+        "v-36",
+        "*",
+        "v-120",
+        "h-48"
+      ]
+    ],
+    [
+      "ldr1:GND",
+      "esp:GND.1",
+      "black",
+      [
+        "h-48",
+        "v-60",
+        "h-360",
+        "*",
+        "v-360",
+        "h-120"
+      ]
+    ],
+    [
+      "ldr1:AO",
+      "esp:35",
+      "green",
+      [
+        "h32",
+        "v48",
+        "*",
+        "h-48"
+      ]
+    ],
+    [
+      "pot1:VCC",
+      "esp:3V3",
+      "#e75480",
+      [
+        "v24",
+        "h-72",
+        "v-160",
+        "*",
+        "v-144",
+        "h-72"
+      ]
+    ],
+    [
+      "pot1:GND",
+      "esp:GND.1",
+      "black",
+      [
+        "v36",
+        "h-96",
+        "v-184",
+        "*",
+        "v-360",
+        "h-120"
+      ]
+    ],
+    [
+      "pot1:SIG",
+      "esp:34",
+      "green",
+      [
+        "v60",
+        "h180",
+        "*",
+        "h-72"
+      ]
+    ],
+    [
+      "buzzer1:1",
+      "esp:GND.2",
+      "black",
+      [
+        "v36",
+        "h-360",
+        "v240",
+        "*",
+        "v600",
+        "h700"
+      ]
+    ],
+    [
+      "buzzer1:2",
+      "esp:27",
+      "purple",
+      [
+        "v24",
+        "h100",
+        "*",
+        "h-48"
+      ]
+    ],
+    [
+      "esp:21",
+      "lightButton:2.l",
+      "cyan",
+      [
+        "h48",
+        "v72",
+        "*",
+        "h-24"
+      ]
+    ],
+    [
+      "lightButton:1.l",
+      "esp:GND.2",
+      "black",
+      [
+        "h120",
+        "v36",
+        "*",
+        "v600",
+        "h700"
+      ]
+    ]
   ],
   "dependencies": {}
 }

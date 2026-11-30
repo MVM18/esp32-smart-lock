@@ -12,3 +12,6 @@ certificates/*
 # The parent PlatformIO project ignores every directory named lib.
 !lib/
 !lib/**
+
+.vercel
+.env*

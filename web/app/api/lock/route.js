@@ -1,5 +1,6 @@
 import { config, authorized, sameOrigin, readBody, json } from '../../../lib/control.mjs';
 import { publishCommand, reportedState, IoTConfigurationError, IoTPublishError } from '../../../lib/aws.mjs';
+import { validateDeviceCommand, CommandValidationError } from '../../../lib/device-commands.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,11 +24,12 @@ export async function POST(request) {
     if (!authorized(request, settings)) return json({ error: 'Sign in to control this device.' }, 401);
     let body;
     try { body = await readBody(request); } catch { return json({ error: 'Expected a small JSON request.' }, 400); }
-    if (!body || !['lock', 'unlock'].includes(body.command)) return json({ error: 'Command must be lock or unlock.' }, 400);
-    if (settings.mode === 'aws') await publishCommand(settings.topic, body.command);
-    return json({ mode: settings.mode, command: body.command, acceptedAt: new Date().toISOString(), confirmed: false });
+    const payload = validateDeviceCommand(body);
+    if (settings.mode === 'aws') await publishCommand(settings.topic, payload);
+    return json({ mode: settings.mode, command: payload.command, payload, acceptedAt: new Date().toISOString(), confirmed: false });
   } catch (error) {
-    console.error('Command publish failed:', error.name);
+    console.error('Command publish failed:', error.name, error instanceof IoTPublishError ? error.diagnostics || {} : {});
+    if (error instanceof CommandValidationError) return json({ error: error.message }, 400);
     if (error instanceof IoTConfigurationError) return json({ error: error.message }, 503);
     if (error instanceof IoTPublishError) return json({ error: error.message }, 502);
     return json({ error: 'Could not send command. Check server configuration and AWS permissions. Delivery may be uncertain; verify the device before retrying.' }, 502);

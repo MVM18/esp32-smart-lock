@@ -2,6 +2,22 @@
 
 A Next.js website for the existing ESP32 firmware. Runs locally first. Live commands use **AWS IoT certificate-authenticated HTTPS**, with no IAM access key ID, secret access key, or AWS SDK.
 
+## Parking and lighting controls
+
+For physical assembly, use the [ESP32 wiring connections guide](docs/WIRING-CONNECTIONS.md), including the component list, resistor values, power rails, GPIO mapping, and buzzer driver.
+
+The dashboard includes automatic gate mode and entrance distance, Auto/On/Off
+lighting with a darkness threshold, potentiometer or web brightness selection
+at 0/25/50/75/100%, and proximity warning enablement, distance, buzzer test, and
+temporary mute. Demo mode has sensor sliders to preview these behaviors.
+
+See [Component controls and firmware command contract](docs/COMPONENT-CONTROLS.md).
+The updated firmware accepts all seven control commands. Build and run it using
+the [Wokwi simulation guide](docs/WOKWI-SIMULATION.md) to try the sensors and
+outputs. Live readings remain unavailable until telemetry is implemented.
+Sending a setting to AWS does not confirm that the device applied it; use the
+simulator and its Serial Monitor to verify.
+
 ## Start locally
 
 Requirements: Node.js 20.9+ and npm. From the codebase folder:
@@ -95,6 +111,23 @@ Transport tests simulate HTTPS responses, including policy denial, connection er
 Sessions use signed HttpOnly/SameSite cookies, expire after eight hours, and are Secure on HTTPS. Mutations require a matching origin. Certificate files and private environment files are ignored by Git. Never put private keys in browser code, `public/`, or `NEXT_PUBLIC_` variables.
 
 ## Later: Vercel
+
+### Compare a working local connection with production
+
+Run `npm.cmd run diagnose` from `web` to print the effective endpoint, port, topic,
+request path, runtime, and public certificate SHA-256 fingerprint. This does not
+contact AWS or send a command. After deploying the diagnostics update, sign in
+to the website and open `/api/diagnostics` on that same domain. Compare those
+fields with the local output. Different certificate fingerprints mean production
+is using a different certificate; copy the complete matching certificate/key
+pair into the Production PEM variables and redeploy. A different fingerprint is
+not itself proof that the production certificate is invalid.
+
+The diagnostics route requires the same authenticated session as lock control.
+It never returns PEM text, private keys, passwords, or session secrets. Failed
+publish requests log only selected request settings and upstream status/request
+ID/error-type headers, not AWS response bodies. Existing 404 logs that contain
+only `IoTPublishError` are insufficient to establish the root cause.
 
 Set the project Root Directory to `web`. Use the Node.js runtime and server environment variables `AWS_IOT_CERT_PEM` and `AWS_IOT_KEY_PEM` containing the complete PEM text. Actual multiline values or literal newline escape sequences are accepted; inline PEM values override file paths. Keep endpoint, topic, port, password, and session secret configured too.
 

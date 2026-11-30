@@ -1,0 +1,8 @@
+certificates/
+.env*
+node_modules/
+.next/
+.git/
+*.key
+*.pem
+*.crt

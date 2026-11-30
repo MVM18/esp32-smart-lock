@@ -8,3 +8,16 @@ test/
 /codebase/src/certificates/
 /codebase/.pio/
 /codebase/.vscode/
+
+# Private credentials and generated artifacts
+/src/secrets.h
+/src/certificates/
+.env*
+!.env.example
+*.pem
+*.key
+*.crt
+*.zip
+.vercel/
+node_modules/
+.next/

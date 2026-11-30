@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { commandState, nextLockCommand } from '../lib/lock-state.mjs';
+import { validateDeviceCommand, commandLabel } from '../lib/device-commands.mjs';
+import ComponentControls from './components/ComponentControls';
 
 function Icon({ name = 'lock', size = 24, ...props }) {
   const paths = {
@@ -46,6 +48,7 @@ export default function Home() {
   const expired = requested && now - Date.parse(requested.acceptedAt) > 15000;
   const displayed = demo ? demoState : (commandState(requested?.command) || reported);
   const unlocked = displayed === 'UNLOCKED';
+  const openDemoGate = useCallback(() => setDemoState('UNLOCKED'), []);
 
   const loadReport = useCallback(async () => {
     if (pollInFlight.current) return;
@@ -82,12 +85,16 @@ export default function Home() {
     if (inFlight.current) return;
     inFlight.current = true; setBusy(true); setError('');
     try {
-      const result = await api('/api/lock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command }) });
-      setRequested(result);
-      if (result.mode === 'demo') setDemoState(commandState(result.command));
-      setEvents(previous => [{ command, mode: result.mode, time: result.acceptedAt }, ...previous].slice(0, 6));
+      const payload = validateDeviceCommand(typeof command === 'string' ? { command } : command);
+      const result = await api('/api/lock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      if (commandState(result.command)) {
+        setRequested(result);
+        if (result.mode === 'demo') setDemoState(commandState(result.command));
+      }
+      setEvents(previous => [{ command: result.command, label: commandLabel(payload), mode: result.mode, time: result.acceptedAt }, ...previous].slice(0, 8));
       if (result.mode === 'aws') await loadReport();
-    } catch (err) { if (err.status === 401) setSession(s => ({ ...s, authenticated: false })); setError(err.message); }
+      return result;
+    } catch (err) { if (err.status === 401) setSession(s => ({ ...s, authenticated: false })); setError(err.message); return null; }
     finally { inFlight.current = false; setBusy(false); }
   }
 
@@ -106,7 +113,7 @@ export default function Home() {
     <div className="main-wrap">
       <header className="topbar"><span>Workspace <Icon name="arrow" size={13}/> {setup ? 'Connection guide' : 'Overview'}</span><div className="top-actions"><span className={`mode-pill ${demo ? '' : 'live'}`}>{session ? (demo ? 'DEMO MODE' : 'AWS MODE') : 'CONNECTING'}</span>{session?.authenticated && !demo && <button className="text-button" onClick={logout}>Sign out</button>}</div></header>
       <main>
-        <div className="page-heading"><div><div className="eyebrow">SMART ACCESS, SIMPLIFIED</div><h1>{setup ? 'Make the connection.' : 'Your lock. Within reach.'}</h1><p>{setup ? 'From a local preview to your physical ESP32.' : 'A little peace of mind, wherever you are.'}</p></div><span className="project-tag"><Icon name="chip" size={16}/> CAPSTONE / 01</span></div>
+        <div className="page-heading"><div><div className="eyebrow">SMART ACCESS, SIMPLIFIED</div><h1>{setup ? 'Make the connection.' : 'Your space. In control.'}</h1><p>{setup ? 'From a local preview to your physical ESP32.' : 'Control your entrance, lighting, and proximity warning from one place.'}</p></div><span className="project-tag"><Icon name="chip" size={16}/> CAPSTONE / 01</span></div>
         {error && <div className="alert" role="alert">{error}<button className="text-button" onClick={() => setError('')}>Dismiss</button></div>}
         {!session && <div className="notice">{error ? 'Update the server configuration and reload this page.' : 'Preparing your control room…'}</div>}
         {session && !session.authenticated && <section className="login-card"><span className="small-icon"><Icon/></span><h2>Welcome back.</h2><p>Enter your access password to control your device.</p><form onSubmit={login}><label htmlFor="password">Access password</label><input id="password" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required/><button className="primary" disabled={busy}>{busy ? 'Signing in…' : 'Open control room'}</button></form></section>}
@@ -116,7 +123,7 @@ export default function Home() {
             <section className={`lock-card card ${unlocked ? 'is-unlocked' : ''}`}>
               <div className="card-top"><span className="section-label">YOUR DEVICE</span><span className="device-badge">{demo ? 'Simulated device' : fresh ? 'Recent device report' : 'Status unverified'}</span></div>
               <div className="lock-orbit"><div className="orbit-inner"><Icon name={unlocked ? 'unlock' : 'lock'} size={65}/></div><span className="orbit-node"><Icon name={demo || confirmed ? 'check' : 'activity'} size={15}/></span></div>
-              <h2>Smart lock</h2><p className="device-id">BEC038 · Medalla</p>
+              <h2>Entrance gate</h2><p className="device-id">BEC038 · Medalla</p>
               <div className="state-label">{demo ? (unlocked ? 'Unlocked' : 'Locked') : requested ? (confirmed ? `Device reports ${unlocked ? 'unlocked' : 'locked'}` : `${unlocked ? 'Unlock' : 'Lock'} requested`) : (fresh && reported ? `Device reports ${reported.toLowerCase()}` : 'State unknown')}</div>
               <p className="state-description" aria-live="polite">{busy ? 'Sending your command…' : demo ? 'Preview how your lock responds to a command.' : requested && !confirmed ? (expired ? 'No device confirmation. Check your hardware.' : 'Sent to AWS. Device confirmation pending.') : fresh ? 'Firmware report received; bolt position is not measured.' : 'The device has not provided a recent state report.'}</p>
               <div className="control-row"><div><strong>{unlocked ? 'Unlock' : 'Lock'}</strong><small>{demo ? 'Simulated control' : 'Requested setting'}</small></div><button className="toggle" type="button" role="switch" aria-label="Unlock smart lock" aria-checked={unlocked} disabled={busy} onClick={() => send(nextLockCommand(displayed))}><span><Icon name={unlocked ? 'unlock' : 'lock'} size={17}/></span></button></div>
@@ -126,7 +133,8 @@ export default function Home() {
             <div className="right-column"><section className="card connection-card"><div className="card-top"><h2>Connection</h2><button className="icon-button" aria-label="Refresh device status" disabled={refreshing} onClick={loadReport}><Icon name="refresh" size={17}/></button></div><div className="connection-route"><span><Icon name="grid" size={19}/></span><i/><span><Icon name="activity" size={19}/></span><i/><span><Icon name="chip" size={19}/></span></div><div className="route-labels"><span>Website</span><span>{demo ? 'Demo' : 'AWS IoT'}</span><span>ESP32</span></div><dl><div><dt>Environment</dt><dd>{demo ? 'Local simulation' : 'AWS IoT Core'}</dd></div><div><dt>Device state</dt><dd>{demo ? 'Simulated' : fresh ? 'Recently reported' : 'Unverified'}</dd></div><div><dt>Last device report</dt><dd>{report?.updatedAt ? new Date(report.updatedAt).toLocaleTimeString() : 'Not available'}</dd></div></dl></section>
             <section className="tip-card"><span className="small-icon"><Icon name="chip" size={20}/></span><h3>One lock. Two ways in.</h3><p>Your physical button keeps working alongside remote commands. Local access is always within reach.</p><button className="text-button" onClick={() => setSetup(true)}>View connection guide</button></section></div>
           </div>
-          <section className="card activity-card"><div className="card-top"><div><h2>Recent commands</h2><p>This browser session</p></div><Icon name="activity" size={20}/></div>{events.length ? <ul className="events">{events.map((event, index) => <li key={`${event.time}-${index}`}><span className="event-icon"><Icon name={event.command === 'lock' ? 'lock' : 'unlock'} size={18}/></span><div><strong>{event.command === 'lock' ? 'Lock' : 'Unlock'} {event.mode === 'demo' ? 'simulated' : 'sent to AWS'}</strong><small>{event.mode === 'demo' ? 'Demo interaction' : 'Delivery and physical position are not confirmed here'}</small></div><time dateTime={event.time}>{new Date(event.time).toLocaleTimeString()}</time></li>)}</ul> : <div className="empty-state"><Icon name="activity" size={24}/><div><strong>A fresh start.</strong><p>Your lock and unlock commands will appear here.</p></div></div>}</section>
+          <ComponentControls key={session.mode} demo={demo} busy={busy} onCommand={send} manualRequest={requested} onDemoOpen={openDemoGate}/>
+          <section className="card activity-card"><div className="card-top"><div><h2>Recent commands</h2><p>This browser session</p></div><Icon name="activity" size={20}/></div>{events.length ? <ul className="events">{events.map((event, index) => <li key={`${event.time}-${index}`}><span className="event-icon"><Icon name={event.command === 'lock' ? 'lock' : event.command === 'unlock' ? 'unlock' : 'chip'} size={18}/></span><div><strong>{event.label} {event.mode === 'demo' ? 'simulated' : 'sent to AWS'}</strong><small>{event.mode === 'demo' ? 'Demo interaction' : 'Delivery and physical position are not confirmed here'}</small></div><time dateTime={event.time}>{new Date(event.time).toLocaleTimeString()}</time></li>)}</ul> : <div className="empty-state"><Icon name="activity" size={24}/><div><strong>A fresh start.</strong><p>Your gate, lighting, and buzzer commands will appear here.</p></div></div>}</section>
         </>}
         <footer><span>latch<span className="brand-dot">.</span> <span className="footer-divider">/</span> Built for a more connected space.</span><span>ESP32 SMART LOCK PROJECT</span></footer>
       </main>
