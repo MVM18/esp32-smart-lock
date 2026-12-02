@@ -45,26 +45,13 @@ int main() {
     assert(darkness(true, 32, 30)); // Light threshold has a 5% release margin.
     assert(!darkness(true, 35, 30));
     assert(!darkness(true, 100, 99));
-    assert(toggledLightMode(LightMode::Auto, false) == LightMode::On);
-    assert(toggledLightMode(LightMode::Auto, true) == LightMode::Off);
-    assert(toggledLightMode(LightMode::On, true) == LightMode::Off);
-    assert(toggledLightMode(LightMode::Off, false) == LightMode::On);
-    DebouncedButton button;
-    assert(!button.update(true, 100));
-    assert(!button.update(false, 120)); // Contact bounce must not count.
-    assert(!button.update(true, 130));
-    assert(!button.update(true, 179));
-    assert(button.update(true, 180));
-    assert(!button.update(true, 1000)); // Holding does not repeatedly toggle.
-    assert(!button.update(false, 1010));
-    assert(!button.update(false, 1060)); // Release is not another press.
-    assert(!button.update(true, 1070));
-    assert(button.update(true, 1120));
-    DebouncedButton wrapped;
-    assert(!wrapped.update(true, UINT32_MAX - 20));
-    assert(wrapped.update(true, 40)); // Debounce survives millis() wraparound.
+    assert(!gateCloseDue(10999, 1000, false));
+    assert(gateCloseDue(11000, 1000, false));
+    assert(!gateCloseDue(12000, 1000, true));
+    assert(!gateCloseDue(9798, UINT32_MAX - 200, false));
+    assert(gateCloseDue(9799, UINT32_MAX - 200, false));
     assert(warningPeriod(30, 40) == 900);
     assert(warningPeriod(15, 40) == 450);
     assert(warningPeriod(5, 40) == 150);
-    std::cout << "PASS: all 7 firmware commands, invalid input isolation, brightness/light hysteresis, manual light toggle, button debounce, and buzzer timing\n";
+    std::cout << "PASS: all 7 firmware commands, invalid input isolation, brightness/light hysteresis, and buzzer timing\n";
 }

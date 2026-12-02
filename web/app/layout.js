@@ -1,8 +1,8 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'Latch | Smart lock control',
-  description: 'A simple control room for your ESP32 smart lock.',
+  title: 'Smart Garage | Remote control',
+  description: 'Control the entrance gate, lights, and proximity alarm.',
 };
 
 export default function RootLayout({ children }) {

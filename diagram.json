@@ -184,7 +184,7 @@
       "top": 285,
       "left": 420,
       "attrs": {
-        "text": "STATUS LED\nGPIO2 / 1k"
+        "text": "STATUS LED\nGPIO2 / 1k\nOFF at 0° closed\nON at 90° open"
       }
     },
     {
@@ -230,25 +230,6 @@
       "left": -530,
       "attrs": {
         "text": "WIRING: red = 5V; pink = 3.3V; black = GND; orange = trigger; blue = echo; green = analog/PWM.\nSignals run beside the ESP32; power and ground take outer routes. Same-color shared trunks are intentional.\nWOKWI: SIMULATION_MODE=true. Physical hardware needs an external servo supply and active-buzzer driver."
-      }
-    },
-    {
-      "type": "wokwi-pushbutton",
-      "id": "lightButton",
-      "top": 260,
-      "left": 325,
-      "attrs": {
-        "color": "yellow",
-        "label": "Lights On/Off"
-      }
-    },
-    {
-      "type": "wokwi-text",
-      "id": "labelLightButton",
-      "top": 210,
-      "left": 320,
-      "attrs": {
-        "text": "LIGHT BUTTON: GPIO21\nManual ON/OFF (Auto via website)"
       }
     }
   ],
@@ -647,29 +628,6 @@
         "h100",
         "*",
         "h-48"
-      ]
-    ],
-    [
-      "esp:21",
-      "lightButton:2.l",
-      "cyan",
-      [
-        "h48",
-        "v72",
-        "*",
-        "h-24"
-      ]
-    ],
-    [
-      "lightButton:1.l",
-      "esp:GND.2",
-      "black",
-      [
-        "h120",
-        "v36",
-        "*",
-        "v600",
-        "h700"
       ]
     ]
   ],

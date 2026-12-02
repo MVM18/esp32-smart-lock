@@ -17,14 +17,14 @@ export async function POST(request) {
     const settings = config();
     let body;
     try { body = await readBody(request); } catch { return json({ error: 'Invalid request.' }, 400); }
-    if (settings.mode === 'aws' && (typeof body?.password !== 'string' || !equal(body.password, settings.password))) {
+    if (settings.mode !== 'demo' && (typeof body?.password !== 'string' || !equal(body.password, settings.password))) {
       // Slow failed local login attempts. This is not a distributed rate limiter.
       await new Promise(resolve => setTimeout(resolve, 750));
       return json({ error: 'Incorrect access password.' }, 401);
     }
     const response = NextResponse.json({ authenticated: true, mode: settings.mode });
     response.headers.set('Cache-Control', 'no-store');
-    if (settings.mode === 'aws') response.cookies.set(COOKIE, makeSession(settings.secret), {
+    if (settings.mode !== 'demo') response.cookies.set(COOKIE, makeSession(settings.secret), {
       httpOnly: true, secure: new URL(request.url).protocol === 'https:', sameSite: 'strict', path: '/', maxAge: SESSION_SECONDS,
     });
     return response;

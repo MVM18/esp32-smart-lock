@@ -10,25 +10,8 @@ namespace Parking {
 enum class CommandType { Lock, Unlock, Gate, Lighting, Warning, TestBuzzer, MuteBuzzer };
 enum class LightMode { Auto, On, Off };
 
-// One event per debounced press, even while the button remains held down.
-class DebouncedButton {
-    bool rawPressed_ = false;
-    bool stablePressed_ = false;
-    uint32_t lastChange_ = 0;
-public:
-    bool update(bool pressed, uint32_t now, uint32_t debounceMs = 50) {
-        if (pressed != rawPressed_) { rawPressed_ = pressed; lastChange_ = now; }
-        if (now - lastChange_ >= debounceMs && stablePressed_ != rawPressed_) {
-            stablePressed_ = rawPressed_;
-            return stablePressed_;
-        }
-        return false;
-    }
-};
-
-inline LightMode toggledLightMode(LightMode current, bool dark) {
-    const bool currentlyOn = current == LightMode::On || (current == LightMode::Auto && dark);
-    return currentlyOn ? LightMode::Off : LightMode::On;
+inline bool gateCloseDue(uint32_t now, uint32_t openedAt, bool entranceOccupied) {
+    return !entranceOccupied && now - openedAt >= 10000;
 }
 
 struct Command {

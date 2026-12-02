@@ -35,11 +35,16 @@ export async function loadCredentials(env = process.env) {
   return { cert, key };
 }
 
-function connectionSettings(topic, env) {
+export function awsEndpoint(env = process.env) {
   const endpoint = (env.AWS_IOT_ENDPOINT || '').trim();
   if (!/^[a-zA-Z0-9.-]+\.iot\.[a-z0-9-]+\.amazonaws\.com(\.cn)?$/.test(endpoint) || endpoint.startsWith('YOUR_')) {
     throw new IoTConfigurationError('Set AWS_IOT_ENDPOINT to your AWS IoT device data endpoint hostname, without https:// or a port.');
   }
+  return endpoint;
+}
+
+function connectionSettings(topic, env) {
+  const endpoint = awsEndpoint(env);
   const port = Number(env.AWS_IOT_HTTPS_PORT || 8443);
   if (![443, 8443].includes(port)) throw new IoTConfigurationError('AWS_IOT_HTTPS_PORT must be 443 or 8443.');
   const cleanTopic = typeof topic === 'string' ? topic.trim() : '';

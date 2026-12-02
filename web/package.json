@@ -11,6 +11,7 @@
     "diagnose": "node scripts/diagnose.mjs"
   },
   "dependencies": {
+    "mqtt": "^5.17.0",
     "next": "latest",
     "react": "latest",
     "react-dom": "latest"

@@ -34,8 +34,9 @@ Reloading or signing out clears browser request history and drafts.
    pulse; Mute pauses the preview for 30 seconds. The browser makes no sound.
 8. Restore `CONTROL_MODE=aws` and restart when ready to test hardware commands.
 
-Live mode never substitutes these sliders for real sensor readings: distance,
-light level, and potentiometer fields show unavailable until telemetry exists.
+Live mode displays the latest ESP32 report when the broker permissions for
+`/state` are configured. A missing distance means the ESP32 has no valid recent
+echo for that sensor.
 
 ## Command contract for the firmware update
 
@@ -68,9 +69,9 @@ the requested position. The physical button should follow that same priority.
 
 - `mode`: `auto` or `manual`.
 - `distanceCm`: integer 5–200, required.
-- In Auto, a valid nearby object opens the gate. Do not add a timer-only auto
-  close as part of this contract; closing remains manual until a reliable
-  clearance strategy is implemented.
+- In Auto, two valid nearby readings open the gate. Every opening starts a
+  10-second close timer. When it expires, a nearby object detected by the
+  entrance sensor keeps the gate open until the reading clears.
 - The sensor detects objects by distance, not specifically cars.
 
 ### Lighting and brightness
@@ -130,10 +131,10 @@ Unsupported commands, extra fields, out-of-range numbers, stringified booleans,
 and arbitrary topic overrides are rejected. All supported payloads remain below
 the current firmware's 256-byte command limit. Keep the same topic policy.
 
-No database, device telemetry endpoint, or persistent configuration was added.
-Drafts/requests are local to this browser session. Decide whether to persist
-settings on the ESP32 in a later firmware update. Do not store cross-request
-device state only in Vercel function memory.
+The broker keeps the latest retained ESP32 report at
+`devices/BEC038-capstone-thing-medalla/state`. Authenticated `GET /api/lock`
+reads that exact topic. The dashboard polls about every two seconds and treats
+reports older than 15 seconds as stale. Draft settings are local to the browser.
 
 ## Verification
 

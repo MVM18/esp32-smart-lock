@@ -5,13 +5,14 @@ export const SESSION_SECONDS = 60 * 60 * 8;
 
 export function config() {
   const mode = process.env.CONTROL_MODE || 'demo';
-  if (!['demo', 'aws'].includes(mode)) throw new Error('CONTROL_MODE must be demo or aws.');
+  if (!['demo', 'aws', 'emqx'].includes(mode)) throw new Error('CONTROL_MODE must be demo, aws, or emqx.');
   const password = process.env.CONTROL_PASSWORD || '';
   const secret = process.env.SESSION_SECRET || '';
-  if (mode === 'aws' && (password.length < 12 || secret.length < 32)) {
-    throw new Error('Set CONTROL_PASSWORD (12+ characters) and SESSION_SECRET (32+ characters) before using AWS mode.');
+  if (mode !== 'demo' && (password.length < 12 || secret.length < 32)) {
+    throw new Error('Set CONTROL_PASSWORD (12+ characters) and SESSION_SECRET (32+ characters) before using live controls.');
   }
-  return { mode, password, secret, topic: process.env.AWS_COMMAND_TOPIC || 'devices/BEC038-capstone-thing-medalla/commands' };
+  const topic = mode === 'aws' ? process.env.AWS_COMMAND_TOPIC : undefined;
+  return { mode, password, secret, topic: topic || 'devices/BEC038-capstone-thing-medalla/commands' };
 }
 
 export function equal(a, b) {

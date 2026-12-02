@@ -111,18 +111,36 @@ npm.cmd run dev
 ```
 
 5. Open the Local URL printed by Next.js, usually `http://127.0.0.1:3000`. Verify it says **AWS MODE**, then sign in.
-6. Toggle unlock. The MQTT test client should receive `{"command":"unlock"}`, the servo should move to 90 degrees, and the LED should turn on. The Serial Monitor should show:
+6. Press **Open · 90°**. The MQTT test client should receive `{"command":"unlock"}`. The servo should move to 90° and the red status LED should turn on. The Serial Monitor should show:
 
 ```text
 Servo GPIO 13: 90 degrees (UNLOCKED).
-Cloud command applied: UNLOCKED
+Command applied: UNLOCKED; gate mode MANUAL.
 ```
 
-7. Toggle lock. Expect `{"command":"lock"}`, servo 0 degrees, and LED off.
+7. Press **Close · 0°**. Expect `{"command":"lock"}`, the servo at 0°, and the red status LED off.
 
-The initial toggle is off while state is unknown. Turning it on requests unlock. The extra **Send lock command** button lets you explicitly request lock without unlocking first.
+Use **Open** or **Close** on the dashboard. The website displays gate settings
+and sensor readings from recent ESP32 reports when status permissions are
+enabled. The ESP32 reports its software gate setting because the project has
+no physical position sensor. Website commands remain non-retained.
 
-Publishing successfully proves AWS accepted the command, not that the servo moved. This version sends commands only; device state remains unverified. Confirm using the hardware and Serial Monitor. No commands are retained, queued, or automatically retried by the website.
+## Enable ESP32 status reporting
+
+Add these permissions to the AWS IoT policies on the two existing certificates.
+Use your actual region and account ID in each ARN.
+
+| Certificate | Policy action | Resource suffix after `arn:aws:iot:REGION:ACCOUNT_ID:` |
+| --- | --- | --- |
+| ESP32 | `iot:Publish`, `iot:RetainPublish` | `topic/devices/BEC038-capstone-thing-medalla/state` |
+| Website | `iot:Connect` | `client/garage-web-status-*` |
+| Website | `iot:Subscribe` | `topicfilter/devices/BEC038-capstone-thing-medalla/state` |
+| Website | `iot:Receive` | `topic/devices/BEC038-capstone-thing-medalla/state` |
+
+The website reads reports over MQTT with TLS on port 8883 with its existing
+certificate. The HTTPS command publisher keeps its existing port and permissions.
+Use an exact topic for retained replay.
+[AWS retained message policies](https://docs.aws.amazon.com/iot/latest/developerguide/retained-message-policy-examples.html)
 
 ## 7. Troubleshooting
 

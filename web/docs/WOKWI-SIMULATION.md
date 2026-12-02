@@ -2,10 +2,9 @@
 
 The updated `diagram.json` includes two HC-SR04 sensors, their ECHO dividers,
 an LDR module, a potentiometer, a yellow lighting LED, a passive piezo buzzer,
-and the existing servo/gate button/red status LED. A yellow pushbutton on GPIO21
-adds manual lighting On/Off control. The updated firmware accepts all
-seven website command types. Settings reset on reboot; no persistent storage
-or website telemetry has been added.
+and the existing servo, gate button, and red status LED. The firmware accepts all
+seven website command types and reports device status when MQTT is connected.
+Settings reset on reboot.
 
 ## Build and launch
 
@@ -37,43 +36,35 @@ device-reported settings.
 | Try | Expected result |
 | --- | --- |
 | Click entrance sensor and reduce distance from 100 to 15 cm | After two valid nearby samples, servo opens to 90 degrees |
-| Move the entrance distance back above 20 cm | Gate stays open; there is no automatic close |
+| Move the entrance distance back above 20 cm | The gate closes 10 seconds after opening if the entrance is clear |
 | Press the physical green button | Gate toggles and switches to MANUAL mode |
-| Press the yellow lighting button | GPIO25 lighting toggles Manual On/Off without moving the gate |
 | Click the LDR module and reduce illumination to about 1 lux | Light level drops; yellow lighting LED turns on |
 | Increase illumination to about 1000 lux | Yellow lighting LED turns off after filtering/hysteresis |
 | While lighting is on, turn the potentiometer | Brightness steps through 0/25/50/75/100% |
 | Click proximity sensor and try 30, 15, then 5 cm | Slow, faster, then rapid beeps |
 | Move proximity beyond 40 cm | Buzzer becomes silent |
 
-Both LEDs use the selected master brightness. The red status LED remains off
-while locked, and is scaled by master brightness while unlocked. At 0% even
-the unlocked red status LED is dark. The yellow LED additionally follows the
-lighting Auto/On/Off mode. Leave the knob above 0% when testing the LDR.
+The red status LED is off while locked and on while open. The yellow lighting
+LED follows the selected brightness and the lighting Auto/On/Off mode. Leave
+the knob above 0% when testing the LDR.
 
 The ultrasonic sensors alternate at least 70 ms apart. Invalid, timed-out, or
 stale readings are not treated as nearby objects. Serial prints both distances,
 light percentage, gate mode, brightness source, and buzzer state every two
 seconds. `-1 cm` means no valid recent reading.
 
-The yellow lighting button is debounced and toggles only once per press. It
-selects Manual On/Off, overriding the LDR. Brightness still comes from the
-potentiometer or website, so keep it above 0% to see the LED. To restore Auto
-lighting with potentiometer brightness, send this through Serial or choose
-Auto and Potentiometer in the website and apply:
+To select Auto lighting with potentiometer brightness, send this through Serial
+or choose Auto and Potentiometer in the website and apply:
 
 ```json
 {"command":"set_lighting","mode":"auto","brightnessSource":"pot","brightness":50,"darkThreshold":30}
 ```
 
-For physical wiring, connect a separate normally-open button between GPIO21
-and GND. `INPUT_PULLUP` supplies the pull-up; no external resistor is needed.
-
 ## Change settings without AWS
 
 The firmware accepts the website's JSON command contract over Serial too.
 Paste one command per line and send a newline. This is useful when AWS is not
-connected. For example, after using the physical button, re-enable automatic
+connected. For example, after using the gate button, re-enable automatic
 opening with:
 
 ```json
@@ -112,9 +103,9 @@ The MQTT command topic and existing certificate policy remain unchanged:
 devices/BEC038-capstone-thing-medalla/commands
 ```
 
-The Serial Monitor shows each accepted command and applied setting. The website
-still cannot display live device readings or acknowledgements. Its live cards
-show submitted requests, not measured state.
+The Serial Monitor shows each accepted command and applied setting. When the
+broker allows the ESP32 to publish retained messages on `/state` and the website
+to subscribe, the website also shows gate and component reports.
 
 To prevent a loop with your existing Session 18 rule, firmware publishes `/data`
 only for physical button events. It does not publish an initial boot state,

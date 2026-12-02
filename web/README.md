@@ -4,6 +4,9 @@ A Next.js website for the existing ESP32 firmware. Runs locally first. Live comm
 
 ## Parking and lighting controls
 
+The website and ESP32 support AWS IoT Core and EMQX Cloud Serverless. See the
+[EMQX setup guide](docs/EMQX-SETUP.md) for configuration and switching providers.
+
 For physical assembly, use the [ESP32 wiring connections guide](docs/WIRING-CONNECTIONS.md), including the component list, resistor values, power rails, GPIO mapping, and buzzer driver.
 
 The dashboard includes automatic gate mode and entrance distance, Auto/On/Off

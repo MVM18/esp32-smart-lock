@@ -12,7 +12,6 @@ Use GPIO labels printed on the ESP32 board, not physical header position numbers
 | --- | ---: | --- |
 | Servo signal | 13 | Servo signal wire |
 | Manual gate button | 19 | Button connects GPIO19 to GND when pressed |
-| Manual lighting button | 21 | Separate button connects GPIO21 to GND when pressed |
 | Existing red status LED | 2 | LED and existing 1 kΩ resistor in series |
 | Entrance HC-SR04 TRIG | 18 | Direct signal connection |
 | Entrance HC-SR04 ECHO | 23 | Through its 2.2 kΩ / 3.3 kΩ divider |
@@ -29,7 +28,7 @@ Use GPIO labels printed on the ESP32 board, not physical header position numbers
 | --- | ---: | --- |
 | ESP32 DevKit/WROOM-32 | 1 | Controller |
 | Positional servo, such as an SG90 | 1, existing | Barrier movement |
-| Pushbutton | 2 total, including the existing one | Separate gate and lighting controls |
+| Pushbutton | 1 | Manual gate control |
 | Status LED | 1, existing | Gate status |
 | HC-SR04 ultrasonic sensor | 2 | Entrance detection and proximity warning |
 | Bare photoresistor/LDR | 1 | Darkness detection |
@@ -213,7 +212,7 @@ ESP32 GPIO2 ---- 1 kΩ ---- Status LED anode (+)
                           Status LED cathode (-) ---- GND
 ```
 
-The resistor may be on either side of an LED as long as it is in series. The status LED follows gate state and is also scaled by master brightness; it stays off while locked.
+The resistor may be on either side of the LED as long as it is in series. The red status LED turns off at 0° (locked) and on at 90° (open). The brightness knob controls the GPIO25 garage light.
 
 ## 8. Wire the active buzzer through a transistor
 
@@ -268,29 +267,11 @@ With the current configuration, `PASSIVE_BUZZER` is therefore `false`. The Wokwi
 | Servo power, usually red | Suitable external servo supply |
 | Servo ground, usually brown/black | Common GND |
 | Button switched terminals | GPIO19 and GND |
-| Additional lighting button switched terminals | GPIO21 and GND |
 | Status LED | GPIO2, LED, and 1 kΩ resistor in series to GND |
 
 Verify the actual servo pinout rather than relying only on wire colors. Use a positional servo; a continuous-rotation servo will not hold the same 0° and 90° positions.
 
 The existing button uses `INPUT_PULLUP`, so it needs no external pull-up resistor. For a four-leg pushbutton, choose terminals that connect **only when pressed**; some pairs are already internally connected when released.
-
-The new lighting button also uses `INPUT_PULLUP`, so no additional resistor is required:
-
-```text
-ESP32 GPIO21 ---- normally-open pushbutton ---- GND
-```
-
-Each press toggles GPIO25 lighting into **Manual On** or **Manual Off**, based on
-whether lighting is currently enabled. Holding the button does not repeatedly
-toggle it. Manual selection overrides the LDR until you send a new lighting mode
-from the website/Serial, or restart the ESP32 (which restores Auto). Select
-**Auto** in the website lighting panel to return to darkness detection.
-
-The knob or web setting still controls brightness; at 0% the LED remains dark
-even in Manual On. This button does not change the gate or its status LED and
-works without Wi-Fi/AWS. Light button presses are not published to the legacy
-gate `/data` topic or reflected as live telemetry on the website.
 
 If adding the optional servo capacitor:
 
@@ -323,9 +304,8 @@ Build and upload the firmware, then open the Serial Monitor at **115200 baud**. 
 
 | Test | Expected behavior with boot defaults |
 | --- | --- |
-| Move an object within 20 cm of the entrance sensor | Servo opens after two nearby readings; gate stays open until manually closed |
+| Move an object within 20 cm of the entrance sensor, then clear the entrance | Servo opens after two nearby readings and closes 10 seconds after opening if the entrance is clear |
 | Press the gate button | Gate toggles and switches to Manual mode |
-| Press the lighting button on GPIO21 | Lighting toggles Manual On/Off; remains selected when ambient light changes |
 | Cover the LDR with brightness above 0% | GPIO25 lighting turns on when relative light falls below the threshold |
 | Illuminate the LDR | Lighting turns off after crossing the release threshold |
 | Turn the potentiometer while lighting is on | LED brightness changes through the five levels |

@@ -5,19 +5,9 @@ lib/
 test/
 /PROJECT-GUIDE.md
 /codebase/src/secrets.h
+/src/secrets.h
+/src/secrets_aws.h
+/src/secrets_emqx.h
 /codebase/src/certificates/
 /codebase/.pio/
 /codebase/.vscode/
-
-# Private credentials and generated artifacts
-/src/secrets.h
-/src/certificates/
-.env*
-!.env.example
-*.pem
-*.key
-*.crt
-*.zip
-.vercel/
-node_modules/
-.next/
