@@ -2,9 +2,10 @@ import { connect } from 'mqtt';
 import { randomUUID } from 'node:crypto';
 import { awsEndpoint, loadCredentials } from './aws.mjs';
 import { emqxSettings } from './emqx.mjs';
+import { STATUS_FRESH_MS } from './lock-state.mjs';
+import { DISTANCE_MIN_CM, DISTANCE_MAX_CM } from './device-commands.mjs';
 
 export const DEVICE_STATUS_TOPIC = 'devices/BEC038-capstone-thing-medalla/state';
-export const STATUS_FRESH_MS = 15000;
 const STATUS_TIMEOUT_MS = 3200;
 const NO_REPORT = { configured: true, status: null, updatedAt: null, fresh: false, components: null };
 
@@ -28,7 +29,7 @@ export function parseDeviceStatus(message, now = Date.now()) {
     configured: true, status, fresh: age <= STATUS_FRESH_MS, updatedAt: new Date(state.at * 1000).toISOString(),
     components: {
       gateMode: allowed(state.gateMode, ['auto', 'manual']),
-      gateThreshold: bounded(state.gateThreshold, 5, 200),
+      gateThreshold: bounded(state.gateThreshold, DISTANCE_MIN_CM, DISTANCE_MAX_CM),
       entranceCm: bounded(state.entranceCm, 2, 400),
       proximityCm: bounded(state.proximityCm, 2, 400),
       lightPercent: bounded(state.lightPercent, 0, 100),
@@ -38,7 +39,7 @@ export function parseDeviceStatus(message, now = Date.now()) {
       brightness: bounded(state.brightness, 0, 100),
       potBrightness: bounded(state.potBrightness, 0, 100),
       warningEnabled: typeof state.warningEnabled === 'boolean' ? state.warningEnabled : null,
-      warningThreshold: bounded(state.warningThreshold, 5, 200),
+      warningThreshold: bounded(state.warningThreshold, DISTANCE_MIN_CM, DISTANCE_MAX_CM),
       alarm: allowed(state.alarm, ['silent', 'warning', 'test', 'muted']),
     },
   };

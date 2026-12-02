@@ -304,13 +304,13 @@ Build and upload the firmware, then open the Serial Monitor at **115200 baud**. 
 
 | Test | Expected behavior with boot defaults |
 | --- | --- |
-| Move an object within 20 cm of the entrance sensor, then clear the entrance | Servo opens after two nearby readings and closes 10 seconds after opening if the entrance is clear |
+| Move an object to 2–2.5 cm from the entrance sensor, then clear the entrance | Servo opens after two nearby readings and closes 10 seconds after opening if the entrance is clear |
 | Press the gate button | Gate toggles and switches to Manual mode |
 | Cover the LDR with brightness above 0% | GPIO25 lighting turns on when relative light falls below the threshold |
 | Illuminate the LDR | Lighting turns off after crossing the release threshold |
 | Turn the potentiometer while lighting is on | LED brightness changes through the five levels |
-| Move an object within 40 cm of the warning sensor | Buzzer beeps; timing speeds up as the object approaches |
-| Move the object beyond 40 cm | Automatic buzzer warning stops |
+| Move an object to 2–2.5 cm from the warning sensor | Buzzer beeps |
+| Move the object beyond 2.5 cm | Automatic buzzer warning stops |
 
 The **updated firmware supports these additional components and all seven website commands**. Local automatic controls work independently of AWS connectivity. Remote settings require the ESP32 to connect to AWS IoT; the website still does not receive live sensor readings or physical position confirmation.
 

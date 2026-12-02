@@ -28,21 +28,21 @@ Settings reset on reboot.
 
 ## Local sensor demonstration
 
-Boot defaults: gate **AUTO**, entrance distance **20 cm**, lighting **AUTO**,
-darkness threshold **30%**, brightness source **POT**, warning enabled at **40 cm**.
+Boot defaults: gate **AUTO**, entrance distance **2.5 cm**, lighting **AUTO**,
+darkness threshold **30%**, brightness source **POT**, warning enabled at **2.5 cm**.
 The gate starts closed. The website's initial forms are drafts, not these
 device-reported settings.
 
 | Try | Expected result |
 | --- | --- |
-| Click entrance sensor and reduce distance from 100 to 15 cm | After two valid nearby samples, servo opens to 90 degrees |
-| Move the entrance distance back above 20 cm | The gate closes 10 seconds after opening if the entrance is clear |
+| Click entrance sensor and reduce distance from 100 to 2 cm | After two valid nearby samples, servo opens to 90 degrees |
+| Move the entrance distance back above 2.5 cm | The gate closes 10 seconds after opening if the entrance is clear |
 | Press the physical green button | Gate toggles and switches to MANUAL mode |
 | Click the LDR module and reduce illumination to about 1 lux | Light level drops; yellow lighting LED turns on |
 | Increase illumination to about 1000 lux | Yellow lighting LED turns off after filtering/hysteresis |
 | While lighting is on, turn the potentiometer | Brightness steps through 0/25/50/75/100% |
-| Click proximity sensor and try 30, 15, then 5 cm | Slow, faster, then rapid beeps |
-| Move proximity beyond 40 cm | Buzzer becomes silent |
+| Set the proximity sensor to 2 cm | Buzzer beeps |
+| Move proximity beyond 2.5 cm | Buzzer becomes silent |
 
 The red status LED is off while locked and on while open. The yellow lighting
 LED follows the selected brightness and the lighting Auto/On/Off mode. Leave
@@ -68,7 +68,7 @@ connected. For example, after using the gate button, re-enable automatic
 opening with:
 
 ```json
-{"command":"set_gate_mode","mode":"auto","distanceCm":20}
+{"command":"set_gate_mode","mode":"auto","distanceCm":2.5}
 ```
 
 Force lights on at 75% without using the knob:
@@ -82,12 +82,12 @@ Other examples:
 ```json
 {"command":"lock"}
 {"command":"unlock"}
-{"command":"set_warning","enabled":true,"distanceCm":40}
-{"command":"test_buzzer","durationMs":1000}
+{"command":"set_warning","enabled":true,"distanceCm":2.5}
+{"command":"test_buzzer","durationMs":5000}
 {"command":"mute_buzzer","durationMs":30000}
 ```
 
-Manual lock/unlock selects MANUAL mode. Buzzer test lasts one second and clears
+Manual lock/unlock selects MANUAL mode. Buzzer test lasts five seconds and clears
 mute. Mute cancels test and pauses the automatic warning for 30 seconds. These
 timers do not block the rest of the hardware loop.
 

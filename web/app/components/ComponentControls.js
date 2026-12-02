@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { Icon } from './RemoteIcons';
-import { DEFAULT_GATE, DEFAULT_LIGHTING, DEFAULT_WARNING, simulateComponents } from '../../lib/device-commands.mjs';
+import {
+  DEFAULT_GATE, DEFAULT_LIGHTING, DEFAULT_WARNING, DISTANCE_MIN_CM, DISTANCE_MAX_CM,
+  DISTANCE_STEP_CM, TEST_BUZZER_MS, simulateComponents,
+} from '../../lib/device-commands.mjs';
 
 function Choices({ label, value, options, onChange, disabled }) {
   return <div className="choice-group" role="group" aria-label={label}>
@@ -82,8 +85,8 @@ export default function ComponentControls({ demo, brokerName, busy, onCommand, m
         <fieldset disabled={busy}><legend className="sr-only">Gate settings</legend>
           <span className="field-label">Control mode</span>
           <Choices label="Gate control mode" value={gate.mode} options={[['manual', 'Manual'], ['auto', 'Automatic']]} onChange={mode => setGate(previous => ({ ...previous, mode }))}/>
-          <label className="field-label" htmlFor="gate-distance">Open within <span>5–200 cm</span></label>
-          <input id="gate-distance" className="number-input" type="number" min="5" max="200" step="1" required value={gate.distanceCm} onChange={event => setGate(previous => ({ ...previous, distanceCm: event.target.value === '' ? '' : Number(event.target.value) }))}/>
+          <label className="field-label" htmlFor="gate-distance">Open within <span>{DISTANCE_MIN_CM}–{DISTANCE_MAX_CM} cm</span></label>
+          <input id="gate-distance" className="number-input" type="number" min={DISTANCE_MIN_CM} max={DISTANCE_MAX_CM} step={DISTANCE_STEP_CM} required value={gate.distanceCm} onChange={event => setGate(previous => ({ ...previous, distanceCm: event.target.value === '' ? '' : Number(event.target.value) }))}/>
           <p className="field-help">The gate closes 10 seconds after opening if the entrance is clear.</p>
           <button className="primary" type="submit">Save gate settings</button>
         </fieldset>
@@ -120,10 +123,10 @@ export default function ComponentControls({ demo, brokerName, busy, onCommand, m
         <fieldset disabled={busy}><legend className="sr-only">Proximity warning settings</legend>
           <span className="field-label">Automatic warning</span>
           <Choices label="Automatic warning" value={warning.enabled} options={[[true, 'Enabled'], [false, 'Disabled']]} onChange={enabled => setWarning(previous => ({ ...previous, enabled }))}/>
-          <label className="field-label" htmlFor="warning-distance">Beep within <span>5–200 cm</span></label>
-          <input id="warning-distance" className="number-input" type="number" min="5" max="200" step="1" required value={warning.distanceCm} onChange={event => setWarning(previous => ({ ...previous, distanceCm: event.target.value === '' ? '' : Number(event.target.value) }))}/>
+          <label className="field-label" htmlFor="warning-distance">Beep within <span>{DISTANCE_MIN_CM}–{DISTANCE_MAX_CM} cm</span></label>
+          <input id="warning-distance" className="number-input" type="number" min={DISTANCE_MIN_CM} max={DISTANCE_MAX_CM} step={DISTANCE_STEP_CM} required value={warning.distanceCm} onChange={event => setWarning(previous => ({ ...previous, distanceCm: event.target.value === '' ? '' : Number(event.target.value) }))}/>
           <button className="primary" type="submit">Save alarm settings</button>
-          <div className="buzzer-actions"><button className="secondary" type="button" onClick={() => buzzerAction('test_buzzer', 1000)}>Test buzzer</button><button className="secondary" type="button" onClick={() => buzzerAction('mute_buzzer', 30000)}>Mute for 30s</button></div>
+          <div className="buzzer-actions"><button className="secondary" type="button" onClick={() => buzzerAction('test_buzzer', TEST_BUZZER_MS)}>Test buzzer ({TEST_BUZZER_MS / 1000}s)</button><button className="secondary" type="button" onClick={() => buzzerAction('mute_buzzer', 30000)}>Mute for 30s</button></div>
         </fieldset>
         <Saved value={saved.warning} demo={demo} brokerName={brokerName}/>
       </form>

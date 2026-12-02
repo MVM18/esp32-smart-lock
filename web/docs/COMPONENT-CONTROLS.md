@@ -30,7 +30,7 @@ Reloading or signing out clears browser request history and drafts.
 6. Select Website brightness and 75%, then apply. The knob no longer overrides
    the brightness. Lighting Off always produces 0%, regardless of the source.
 7. Enable the warning at 40 cm, apply, and reduce proximity distance. The visual
-   warning changes from slow to fast to rapid beeps. Test simulates a one-second
+   warning changes from slow to fast to rapid beeps. Test simulates a five-second
    pulse; Mute pauses the preview for 30 seconds. The browser makes no sound.
 8. Restore `CONTROL_MODE=aws` and restart when ready to test hardware commands.
 
@@ -68,7 +68,8 @@ the requested position. The physical button should follow that same priority.
 ```
 
 - `mode`: `auto` or `manual`.
-- `distanceCm`: integer 5–200, required.
+- `distanceCm`: 1–200 cm in 0.5 cm steps. Default is 2.5 cm.
+- The HC-SR04 measures from 2 cm. A lower threshold cannot trigger from a valid reading. [HC-SR04 datasheet](https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf)
 - In Auto, two valid nearby readings open the gate. Every opening starts a
   10-second close timer. When it expires, a nearby object detected by the
   entrance sensor keeps the gate open until the reading clears.
@@ -104,17 +105,17 @@ intended controllable LEDs while preserving the status indicator's on/off meanin
 ```
 
 - `enabled` must be a JSON boolean, not a string.
-- `distanceCm`: integer 5–200.
+- `distanceCm`: 1–200 cm in 0.5 cm steps. Default is 2.5 cm.
 - Inside the threshold: slow beeps. At half the threshold: fast beeps. At one
   quarter: rapid beeps. Outside it, or with an invalid reading: no detection.
   Handle invalid sensor readings separately as a fault/unavailable condition.
 
 ```json
-{"command":"test_buzzer","durationMs":1000}
+{"command":"test_buzzer","durationMs":5000}
 ```
 
-Test duration: integer 100–2000 ms. This is an explicit short manual pulse,
-independent of automatic warning enablement; it clears an active mute.
+The Test buzzer button runs for 5 seconds. The command accepts 100–5000 ms.
+It can run with automatic warning disabled and clears an active mute.
 
 ```json
 {"command":"mute_buzzer","durationMs":30000}
@@ -134,7 +135,8 @@ the current firmware's 256-byte command limit. Keep the same topic policy.
 The broker keeps the latest retained ESP32 report at
 `devices/BEC038-capstone-thing-medalla/state`. Authenticated `GET /api/lock`
 reads that exact topic. The dashboard polls about every two seconds and treats
-reports older than 15 seconds as stale. Draft settings are local to the browser.
+reports older than 30 seconds as stale. The gate shows its last reported
+position when a fresh update is unavailable. Draft settings are local to the browser.
 
 ## Verification
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { commandState } from '../lib/lock-state.mjs';
+import { commandState, STATUS_FRESH_MS } from '../lib/lock-state.mjs';
 import { validateDeviceCommand, commandLabel } from '../lib/device-commands.mjs';
 import ComponentControls from './components/ComponentControls';
 import { Icon } from './components/RemoteIcons';
@@ -30,11 +30,11 @@ export default function Home() {
   const pollInFlight = useRef(false);
   const demo = session?.mode === 'demo';
   const brokerName = session?.mode === 'emqx' ? 'EMQX' : 'AWS IoT';
-  const fresh = !!report?.fresh && !!report.updatedAt && now - Date.parse(report.updatedAt) <= 15000;
+  const fresh = !!report?.fresh && !!report.updatedAt && now - Date.parse(report.updatedAt) <= STATUS_FRESH_MS;
   const reported = demo ? demoState : report?.status;
   const expired = requested && now - Date.parse(requested.acceptedAt) > 15000;
   const pending = !demo && requested && !expired && (!fresh || Date.parse(report.updatedAt) + 999 < Date.parse(requested.acceptedAt));
-  const displayed = demo ? demoState : fresh ? reported : pending ? commandState(requested.command) : null;
+  const displayed = demo ? demoState : fresh ? reported : pending ? commandState(requested.command) : reported;
   const unlocked = displayed === 'UNLOCKED';
   const openDemoGate = useCallback(() => {
     setDemoState('UNLOCKED');
@@ -54,7 +54,10 @@ export default function Home() {
     if (pollInFlight.current) return;
     pollInFlight.current = true;
     setRefreshing(true);
-    try { setReport(await api('/api/lock')); }
+    try {
+      const next = await api('/api/lock');
+      setReport(previous => next.updatedAt || !previous?.updatedAt ? next : { ...previous, statusError: next.statusError });
+    }
     catch (err) { if (err.status === 401) setSession(s => ({ ...s, authenticated: false })); setError(err.message); }
     finally { pollInFlight.current = false; setRefreshing(false); }
   }, []);
@@ -113,12 +116,12 @@ export default function Home() {
   const position = unlocked ? 'Open' : 'Closed';
   const gateStatus = pending && !fresh
     ? `${requested.command === 'unlock' ? 'Open' : 'Close'} requested`
-    : displayed ? position : 'Position unknown';
+    : displayed ? (!demo && !fresh ? `Last reported ${position.toLowerCase()}` : position) : 'Position unknown';
   const gateMessage = demo ? 'Simulated gate position'
     : pending ? `Command accepted by ${brokerName}`
     : fresh ? 'Gate setting reported by ESP32'
-    : report?.statusError ? 'Status connection unavailable'
-    : report?.updatedAt ? 'Last device report expired' : 'Waiting for a device report';
+    : report?.updatedAt ? 'No recent update from ESP32'
+    : report?.statusError ? 'Status connection unavailable' : 'Waiting for a device report';
 
   return <div className="remote-shell">
     <header className="remote-header">
@@ -151,7 +154,7 @@ export default function Home() {
               <div className="panel-title"><span className="control-icon"><Icon name="garage" size={20}/></span><h2 id="gate-title">Entrance gate</h2></div>
               {!demo && <button className="quiet-button refresh-button" aria-label="Refresh device report" title="Refresh device report" disabled={refreshing} onClick={loadReport}><Icon name="refresh" size={19}/></button>}
             </div>
-            <div className={`gate-dial ${unlocked ? 'is-open' : ''} ${displayed ? '' : 'is-unknown'}`}>
+            <div className={`gate-dial ${unlocked ? 'is-open' : ''} ${!demo && !fresh ? 'is-unknown' : ''}`}>
               <div className="dial-face">
                 <div className="garage-door" aria-hidden="true"><div className="door-shutter"/><span className="door-floor"/></div>
                 <span className="dial-position" role="status">{gateStatus}</span>

@@ -175,7 +175,7 @@
       "top": 425,
       "left": -290,
       "attrs": {
-        "text": "GATE: GPIO13\nAUTO opens within 20cm; manual close"
+        "text": "GATE: GPIO13\nAUTO threshold: 2.5 cm\nAuto-close after 10 s if clear"
       }
     },
     {
@@ -220,7 +220,7 @@
       "top": 230,
       "left": -260,
       "attrs": {
-        "text": "PASSIVE PIEZO -> GPIO27\n40cm warning / 2.5kHz tone"
+        "text": "PASSIVE PIEZO -> GPIO27\n2.5 cm warning / 2.5 kHz tone"
       }
     },
     {

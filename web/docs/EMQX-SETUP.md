@@ -20,8 +20,8 @@ For an existing deployment, add the two `/state` rules under **Access Control
 → Authorization → Username**. For the ESP32's Publish rule, allow retained
 messages if the console offers a Retain filter. Keep the website account
 read-only on the state topic. The ESP32 stores the latest report at the broker.
-The dashboard checks it about every two seconds and hides reports older than
-15 seconds.
+The dashboard checks it about every two seconds. Reports older than 30 seconds
+are stale, and the gate shows its last reported position.
 
 ## Configure the ESP32
 

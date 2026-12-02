@@ -2,9 +2,22 @@ export class CommandValidationError extends Error {
   constructor(message) { super(message); this.name = 'CommandValidationError'; }
 }
 
+export const DISTANCE_MIN_CM = 1;
+export const DISTANCE_MAX_CM = 200;
+export const DISTANCE_STEP_CM = 0.5;
+export const TEST_BUZZER_MS = 5000;
+const DEFAULT_DISTANCE_CM = 2.5;
+
 function fail(message) { throw new CommandValidationError(message); }
 function integer(value, min, max, label) {
   if (!Number.isInteger(value) || value < min || value > max) fail(`${label} must be an integer from ${min} to ${max}.`);
+  return value;
+}
+function distance(value, label) {
+  if (!Number.isFinite(value) || value < DISTANCE_MIN_CM || value > DISTANCE_MAX_CM ||
+    !Number.isInteger(value / DISTANCE_STEP_CM)) {
+    fail(`${label} must be 1–200 cm in 0.5 cm steps.`);
+  }
   return value;
 }
 function choice(value, options, label) {
@@ -27,7 +40,7 @@ export function validateDeviceCommand(value) {
     case 'set_gate_mode':
       fields(value, ['command', 'mode', 'distanceCm']);
       return { command: value.command, mode: choice(value.mode, ['auto', 'manual'], 'Gate mode'),
-        distanceCm: integer(value.distanceCm, 5, 200, 'Entrance detection distance') };
+        distanceCm: distance(value.distanceCm, 'Entrance detection distance') };
     case 'set_lighting':
       fields(value, ['command', 'mode', 'brightnessSource', 'brightness', 'darkThreshold']);
       return { command: value.command,
@@ -39,10 +52,10 @@ export function validateDeviceCommand(value) {
       fields(value, ['command', 'enabled', 'distanceCm']);
       if (typeof value.enabled !== 'boolean') fail('Warning enabled must be true or false.');
       return { command: value.command, enabled: value.enabled,
-        distanceCm: integer(value.distanceCm, 5, 200, 'Warning distance') };
+        distanceCm: distance(value.distanceCm, 'Warning distance') };
     case 'test_buzzer':
       fields(value, ['command', 'durationMs']);
-      return { command: value.command, durationMs: integer(value.durationMs, 100, 2000, 'Buzzer test duration') };
+      return { command: value.command, durationMs: integer(value.durationMs, 100, TEST_BUZZER_MS, 'Buzzer test duration') };
     case 'mute_buzzer':
       fields(value, ['command', 'durationMs']);
       return { command: value.command, durationMs: integer(value.durationMs, 1000, 60000, 'Mute duration') };
@@ -63,9 +76,9 @@ export function commandLabel(payload) {
   }
 }
 
-export const DEFAULT_GATE = Object.freeze({ mode: 'manual', distanceCm: 20 });
+export const DEFAULT_GATE = Object.freeze({ mode: 'manual', distanceCm: DEFAULT_DISTANCE_CM });
 export const DEFAULT_LIGHTING = Object.freeze({ mode: 'auto', brightnessSource: 'pot', brightness: 50, darkThreshold: 30 });
-export const DEFAULT_WARNING = Object.freeze({ enabled: true, distanceCm: 40 });
+export const DEFAULT_WARNING = Object.freeze({ enabled: true, distanceCm: DEFAULT_DISTANCE_CM });
 
 export function quantizeBrightness(percent) {
   return Math.round(Math.max(0, Math.min(100, percent)) / 25) * 25;
@@ -73,11 +86,11 @@ export function quantizeBrightness(percent) {
 
 // Preview only: inputs are browser sliders, never presented as live telemetry.
 export function simulateComponents({ gate, lighting, warning }, inputs) {
-  const entranceDetected = Number.isFinite(inputs.entranceCm) && inputs.entranceCm > 0 && inputs.entranceCm <= gate.distanceCm;
+  const entranceDetected = Number.isFinite(inputs.entranceCm) && inputs.entranceCm >= 2 && inputs.entranceCm <= gate.distanceCm;
   const dark = Number.isFinite(inputs.lightPercent) && inputs.lightPercent < lighting.darkThreshold;
   const lightsOn = lighting.mode === 'on' || (lighting.mode === 'auto' && dark);
   const brightness = lighting.brightnessSource === 'pot' ? quantizeBrightness(inputs.potPercent) : lighting.brightness;
-  const warningDetected = warning.enabled && Number.isFinite(inputs.warningCm) && inputs.warningCm > 0 && inputs.warningCm <= warning.distanceCm;
+  const warningDetected = warning.enabled && Number.isFinite(inputs.warningCm) && inputs.warningCm >= 2 && inputs.warningCm <= warning.distanceCm;
   const beep = !warningDetected ? 'Silent' : inputs.warningCm <= warning.distanceCm / 4 ? 'Rapid beeps'
     : inputs.warningCm <= warning.distanceCm / 2 ? 'Fast beeps' : 'Slow beeps';
   return { entranceDetected, shouldOpen: gate.mode === 'auto' && entranceDetected, dark,

@@ -9,6 +9,7 @@
 namespace Parking {
 enum class CommandType { Lock, Unlock, Gate, Lighting, Warning, TestBuzzer, MuteBuzzer };
 enum class LightMode { Auto, On, Off };
+constexpr float DEFAULT_DISTANCE_CM = 2.5f;
 
 inline bool gateCloseDue(uint32_t now, uint32_t openedAt, bool entranceOccupied) {
     return !entranceOccupied && now - openedAt >= 10000;
@@ -19,7 +20,7 @@ struct Command {
     bool automatic = false;
     bool potSource = true;
     bool enabled = true;
-    int distanceCm = 20;
+    float distanceCm = DEFAULT_DISTANCE_CM;
     int brightness = 50;
     int darkThreshold = 30;
     LightMode lightMode = LightMode::Auto;
@@ -41,6 +42,12 @@ inline bool integer(JsonVariantConst value, int low, int high) {
     return value.is<int>() && !value.is<bool>() && value.as<int>() >= low && value.as<int>() <= high;
 }
 
+inline bool validDistance(JsonVariantConst value) {
+    if (!value.is<double>()) return false;
+    const double cm = value.as<double>();
+    return cm >= 1 && cm <= 200 && std::floor(cm * 2) == cm * 2;
+}
+
 // Same bounded command contract as web/lib/device-commands.mjs. Only assign the
 // output after validation, so a malformed command never partly changes settings.
 inline bool parseCommand(const char* payload, size_t length, Command& output, const char*& error) {
@@ -58,7 +65,7 @@ inline bool parseCommand(const char* payload, size_t length, Command& output, co
         next.type = strcmp(name, "lock") == 0 ? CommandType::Lock : CommandType::Unlock;
     } else if (strcmp(name, "set_gate_mode") == 0) {
         const char* const keys[] = {"command", "mode", "distanceCm"};
-        if (!fields(object, keys) || !object["mode"].is<const char*>() || !integer(object["distanceCm"], 5, 200)) return false;
+        if (!fields(object, keys) || !object["mode"].is<const char*>() || !validDistance(object["distanceCm"])) return false;
         const char* mode = object["mode"];
         if (strcmp(mode, "auto") != 0 && strcmp(mode, "manual") != 0) return false;
         next.type = CommandType::Gate;
@@ -82,14 +89,14 @@ inline bool parseCommand(const char* payload, size_t length, Command& output, co
         next.darkThreshold = object["darkThreshold"];
     } else if (strcmp(name, "set_warning") == 0) {
         const char* const keys[] = {"command", "enabled", "distanceCm"};
-        if (!fields(object, keys) || !object["enabled"].is<bool>() || !integer(object["distanceCm"], 5, 200)) return false;
+        if (!fields(object, keys) || !object["enabled"].is<bool>() || !validDistance(object["distanceCm"])) return false;
         next.type = CommandType::Warning;
         next.enabled = object["enabled"];
         next.distanceCm = object["distanceCm"];
     } else if (strcmp(name, "test_buzzer") == 0 || strcmp(name, "mute_buzzer") == 0) {
         const char* const keys[] = {"command", "durationMs"};
         const bool test = strcmp(name, "test_buzzer") == 0;
-        if (!fields(object, keys) || !integer(object["durationMs"], test ? 100 : 1000, test ? 2000 : 60000)) return false;
+        if (!fields(object, keys) || !integer(object["durationMs"], test ? 100 : 1000, test ? 5000 : 60000)) return false;
         next.type = test ? CommandType::TestBuzzer : CommandType::MuteBuzzer;
         next.durationMs = object["durationMs"];
     } else { error = "unsupported command"; return false; }
@@ -115,7 +122,7 @@ inline bool darkness(bool previous, float lightPercent, int threshold) {
     return previous;
 }
 
-inline uint32_t warningPeriod(float distanceCm, int thresholdCm) {
+inline uint32_t warningPeriod(float distanceCm, float thresholdCm) {
     if (distanceCm <= thresholdCm / 4.0f) return 150;
     if (distanceCm <= thresholdCm / 2.0f) return 450;
     return 900;

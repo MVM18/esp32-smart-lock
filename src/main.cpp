@@ -87,7 +87,7 @@ QueueHandle_t commandQueue = nullptr;
 QueueHandle_t publishQueue = nullptr;
 QueueHandle_t statusQueue = nullptr;
 struct PublishRequest { bool unlocked; };
-struct DeviceStatus { char payload[480]; };
+struct DeviceStatus { char payload[480]; bool unlocked; };
 
 // Only loop() accesses the hardware state. Only networkTask() accesses MQTT/TLS.
 // Queues transfer validated commands and the latest legacy button event.
@@ -97,13 +97,13 @@ uint32_t gateOpenedAt = 0;
 bool statusChanged = true;
 uint32_t lastStatusSample = 0;
 bool automaticGate = true;
-int gateDistanceCm = 20;
+float gateDistanceCm = Parking::DEFAULT_DISTANCE_CM;
 Parking::LightMode lightMode = Parking::LightMode::Auto;
 bool potSource = true;
 int webBrightness = 50;
 int darkThreshold = 30;
 bool warningEnabled = true;
-int warningDistanceCm = 40;
+float warningDistanceCm = Parking::DEFAULT_DISTANCE_CM;
 float filteredPot = -1;
 float filteredLdr = -1;
 float lightPercent = 0;
@@ -311,7 +311,7 @@ void applyCommand(const Parking::Command& command, uint32_t now) {
             gateDistanceCm = command.distanceCm;
             entranceConfirmations = 0;
             gateSequence = entrance.sequence;
-            Serial.printf("Gate mode %s; entrance threshold %d cm.\n", automaticGate ? "AUTO" : "MANUAL", gateDistanceCm);
+            Serial.printf("Gate mode %s; entrance threshold %.1f cm.\n", automaticGate ? "AUTO" : "MANUAL", gateDistanceCm);
             break;
         case Parking::CommandType::Lighting:
             lightMode = command.lightMode;
@@ -328,7 +328,7 @@ void applyCommand(const Parking::Command& command, uint32_t now) {
         case Parking::CommandType::Warning:
             warningEnabled = command.enabled;
             warningDistanceCm = command.distanceCm;
-            Serial.printf("Proximity warning %s; threshold %d cm.\n", warningEnabled ? "ENABLED" : "DISABLED", warningDistanceCm);
+            Serial.printf("Proximity warning %s; threshold %.1f cm.\n", warningEnabled ? "ENABLED" : "DISABLED", warningDistanceCm);
             break;
         case Parking::CommandType::TestBuzzer:
             muteActive = false;
@@ -368,8 +368,8 @@ void queueDeviceStatus(uint32_t now) {
     snapshot["at"] = timestamp;
     snapshot["gateMode"] = automaticGate ? "auto" : "manual";
     snapshot["gateThreshold"] = gateDistanceCm;
-    if (rangeFresh(entrance, now)) snapshot["entranceCm"] = lroundf(entrance.distanceCm);
-    if (rangeFresh(proximity, now)) snapshot["proximityCm"] = lroundf(proximity.distanceCm);
+    if (rangeFresh(entrance, now)) snapshot["entranceCm"] = lroundf(entrance.distanceCm * 10) / 10.0;
+    if (rangeFresh(proximity, now)) snapshot["proximityCm"] = lroundf(proximity.distanceCm * 10) / 10.0;
     snapshot["lightPercent"] = lroundf(lightPercent);
     snapshot["darkThreshold"] = darkThreshold;
     snapshot["lightMode"] = lightMode == Parking::LightMode::Auto ? "auto" : lightMode == Parking::LightMode::On ? "on" : "off";
@@ -381,6 +381,7 @@ void queueDeviceStatus(uint32_t now) {
     const bool warningDetected = warningEnabled && rangeFresh(proximity, now) && proximity.distanceCm <= warningDistanceCm;
     snapshot["alarm"] = testActive ? "test" : muteActive ? "muted" : warningDetected ? "warning" : "silent";
     DeviceStatus report{};
+    report.unlocked = currentLockState == UNLOCKED;
     if (measureJson(snapshot) < sizeof(report.payload)) {
         serializeJson(snapshot, report.payload);
         xQueueOverwrite(statusQueue, &report);
@@ -505,10 +506,18 @@ void publishDeviceStatus() {
     // last successful message rather than consuming a possibly newer snapshot.
     static char lastPayload[sizeof(report.payload)] = {};
     static uint32_t lastSent = 0;
+    static bool lastUnlocked = false, published = false;
     const uint32_t now = millis();
     if (strcmp(lastPayload, report.payload) == 0 || now - lastSent < STATUS_MIN_PUBLISH_MS) return;
     lastSent = now;
-    if (client.publish(MQTT_STATUS_TOPIC, report.payload, true)) strcpy(lastPayload, report.payload);
+    if (client.publish(MQTT_STATUS_TOPIC, report.payload, true)) {
+        if (!published || report.unlocked != lastUnlocked) {
+            Serial.printf("Sent gate report %s to %s.\n", report.unlocked ? "UNLOCKED" : "LOCKED", MQTT_STATUS_TOPIC);
+        }
+        strcpy(lastPayload, report.payload);
+        lastUnlocked = report.unlocked;
+        published = true;
+    }
 }
 
 void serviceNetwork() {
@@ -594,7 +603,8 @@ void setup() {
     updateOutputs();
     Serial.printf("LDR GPIO35: %s; GPIO25 AUTO lighting switches on below %d%% light.\n",
                   LDR_DARK_IS_HIGH ? "darkness raises ADC" : "darkness lowers ADC (bare LDR divider)", darkThreshold);
-    Serial.println("Parking controller initialized: AUTO gate (20cm), AUTO lights (30%), POT brightness, warning 40cm.");
+    Serial.printf("Parking controller initialized: AUTO gate (%.1f cm), AUTO lights (30%%), POT brightness, warning %.1f cm.\n",
+                  gateDistanceCm, warningDistanceCm);
     Serial.println("Set distance/light/knob values by clicking the Wokwi components.");
     Serial.println("Serial accepts the same newline-terminated JSON commands as the website.");
     if (xTaskCreatePinnedToCore(networkTask, "aws-network", 12288, nullptr,
