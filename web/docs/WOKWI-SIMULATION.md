@@ -40,13 +40,13 @@ device-reported settings.
 | Press the physical green button | Gate toggles and switches to MANUAL mode |
 | Click the LDR module and reduce illumination to about 1 lux | Light level drops; yellow lighting LED turns on |
 | Increase illumination to about 1000 lux | Yellow lighting LED turns off after filtering/hysteresis |
-| While lighting is on, turn the potentiometer | Brightness steps through 0/25/50/75/100% |
+| Open the gate, turn on the garage light, and turn the potentiometer | Both LEDs step through 0/25/50/75/100% when the garage light uses Physical knob |
 | Set the proximity sensor to 2 cm | Buzzer beeps |
 | Move proximity beyond 2.5 cm | Buzzer becomes silent |
 
-The red status LED is off while locked and on while open. The yellow lighting
-LED follows the selected brightness and the lighting Auto/On/Off mode. Leave
-the knob above 0% when testing the LDR.
+The red status LED is off while locked and uses knob brightness while open.
+The yellow lighting LED follows the selected brightness source and the Auto,
+On, or Off mode. Leave the knob above 0% when testing either LED.
 
 The ultrasonic sensors alternate at least 70 ms apart. Invalid, timed-out, or
 stale readings are not treated as nearby objects. Serial prints both distances,

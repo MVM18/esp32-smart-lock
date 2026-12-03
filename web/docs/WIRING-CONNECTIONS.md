@@ -212,7 +212,7 @@ ESP32 GPIO2 ---- 1 kΩ ---- Status LED anode (+)
                           Status LED cathode (-) ---- GND
 ```
 
-The resistor may be on either side of the LED as long as it is in series. The red status LED turns off at 0° (locked) and on at 90° (open). The brightness knob controls the GPIO25 garage light.
+The resistor may be on either side of the LED as long as it is in series. The red status LED is off while the gate is closed. While the gate is open, the GPIO34 potentiometer sets its brightness. The same knob dims the GPIO25 garage light when its brightness source is **Physical knob**.
 
 ## 8. Wire the active buzzer through a transistor
 
@@ -308,7 +308,7 @@ Build and upload the firmware, then open the Serial Monitor at **115200 baud**. 
 | Press the gate button | Gate toggles and switches to Manual mode |
 | Cover the LDR with brightness above 0% | GPIO25 lighting turns on when relative light falls below the threshold |
 | Illuminate the LDR | Lighting turns off after crossing the release threshold |
-| Turn the potentiometer while lighting is on | LED brightness changes through the five levels |
+| Open the gate, turn on the garage light, and turn the potentiometer | Both LEDs change brightness through the five levels when the garage light uses Physical knob |
 | Move an object to 2–2.5 cm from the warning sensor | Buzzer beeps |
 | Move the object beyond 2.5 cm | Automatic buzzer warning stops |
 

@@ -31,12 +31,12 @@ constexpr const char* MQTT_PROVIDER = USE_EMQX ? "EMQX" : "AWS";
 
 // true: Wokwi-GUEST and passive piezo. false: secrets.h Wi-Fi and active buzzer.
 // Configure the LDR separately: its polarity depends on its wiring, not Wi-Fi.
-constexpr bool SIMULATION_MODE = true;
+constexpr bool SIMULATION_MODE = false;
 constexpr bool PASSIVE_BUZZER = SIMULATION_MODE;
 // Bare LDR: 3V3 -> LDR -> GPIO35 junction -> 10k resistor -> GND.
 // This gives LOW readings in darkness. Set true for the Wokwi LDR module,
 // or for reversed divider wiring where the ADC rises in darkness.
-constexpr bool LDR_DARK_IS_HIGH = true;
+constexpr bool LDR_DARK_IS_HIGH = false;
 constexpr bool ENABLE_REMOTE_COMMANDS = true;
 
 constexpr int SERVO_PIN = 13;
@@ -53,9 +53,10 @@ constexpr int BUZZER_PIN = 27;
 constexpr int GATE_CLOSED_ANGLE = 90;
 constexpr int GATE_OPEN_ANGLE = 0;
 
-// Servo owns timer 0. Lighting uses timer 1; piezo uses timer 2.
+// Servo owns timer 0. Both LEDs share timer 1; piezo uses timer 2.
 // Do not use tone()/analogWrite(): their allocation can disturb the servo.
 constexpr int LIGHT_CHANNEL = 2;
+constexpr int STATUS_CHANNEL = 3;
 constexpr int BUZZER_CHANNEL = 4;
 constexpr unsigned long RETRY_MS = 5000;
 constexpr unsigned long WIFI_RETRY_MS = 15000;
@@ -161,9 +162,10 @@ bool rangeFresh(const RangeSensor& sensor, uint32_t now) {
 }
 
 void updateOutputs() {
-    const int duty = masterBrightness * 255 / 100;
-    ledcWrite(LIGHT_CHANNEL, lightsOn ? duty : 0);
-    digitalWrite(LED_PIN, currentLockState == UNLOCKED ? HIGH : LOW);
+    const int lightDuty = masterBrightness * 255 / 100;
+    const int statusDuty = potBrightness * 255 / 100;
+    ledcWrite(LIGHT_CHANNEL, lightsOn ? lightDuty : 0);
+    ledcWrite(STATUS_CHANNEL, currentLockState == UNLOCKED ? statusDuty : 0);
     const int angle = currentLockState == LOCKED ? GATE_CLOSED_ANGLE : GATE_OPEN_ANGLE;
     if (angle != previousServoAngle && smartLockServo.attached()) {
         smartLockServo.write(angle);
@@ -582,7 +584,6 @@ void setup() {
         for (;;) delay(1000);
     }
     pinMode(BUTTON_PIN, INPUT_PULLUP);
-    pinMode(LED_PIN, OUTPUT);
     pinMode(ENTRANCE_TRIG_PIN, OUTPUT); pinMode(ENTRANCE_ECHO_PIN, INPUT);
     pinMode(WARNING_TRIG_PIN, OUTPUT); pinMode(WARNING_ECHO_PIN, INPUT);
     digitalWrite(ENTRANCE_TRIG_PIN, LOW); digitalWrite(WARNING_TRIG_PIN, LOW);
@@ -596,6 +597,7 @@ void setup() {
     smartLockServo.attach(SERVO_PIN, 500, 2400);
     if (!smartLockServo.attached()) Serial.println("ERROR: servo PWM attachment failed.");
     ledcSetup(LIGHT_CHANNEL, 5000, 8); ledcAttachPin(LIGHT_PIN, LIGHT_CHANNEL);
+    ledcSetup(STATUS_CHANNEL, 5000, 8); ledcAttachPin(LED_PIN, STATUS_CHANNEL);
     if (PASSIVE_BUZZER) {
         ledcSetup(BUZZER_CHANNEL, 2500, 8); ledcAttachPin(BUZZER_PIN, BUZZER_CHANNEL);
         ledcWrite(BUZZER_CHANNEL, 0);
